@@ -139,6 +139,11 @@ export function buildOpenApiDocument(
                   accessCode: { maxLength: 64, minLength: 4, type: "string" },
                   email: { format: "email", type: "string" },
                   name: personNameSchema,
+                  phone: {
+                    description:
+                      "Mobile number with country code, like +15551234567. When the install has SMS_DRIVER set, the signing link and reminders are also texted to it.",
+                    type: "string",
+                  },
                   ref: {
                     description: "Your name for this signer, used by fields.",
                     pattern: "^[A-Za-z0-9._:-]{1,64}$",

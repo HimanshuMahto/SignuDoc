@@ -412,6 +412,21 @@ Completed copies are attached to the email when they fit. SMTP servers often tak
 
 A message the server turns away for now (a 4xx reply, such as a rate limit) is tried again up to three times, a few seconds apart. Batches go out one message at a time. Many providers limit how many messages a minute they take, so check that before a large bulk send. SMTP has no idempotency of its own: a message sent twice for the same reason carries the same Message-ID, so mail clients can drop the copy.
 
+### Text signers their link
+
+Signers can also be sent their signing link, and their reminders, by text message. Set up Twilio and add:
+
+```bash
+SMS_DRIVER=twilio
+TWILIO_ACCOUNT_SID=AC...
+TWILIO_AUTH_TOKEN=...
+TWILIO_FROM=+15551234567   # or a Messaging Service SID (MG...)
+```
+
+The signers page then asks for an optional mobile number for each signer, with its country code. A signer with one gets the same link by email and by text: when the envelope is sent, when their turn comes, with each reminder, and after their name or address is corrected. Email stays the invitation of record: a text that fails is logged and never stops the envelope going out. Each text is noted in the audit trail and on the certificate with the last four digits of the number only. Copies of the finished document still go by email. For local development, `SMS_DRIVER=capture` writes each text to `.data/sms-outbox` instead (`SMS_CAPTURE_DIR` to change it); like `EMAIL_DRIVER=capture`, it is refused on a deployed site.
+
+Your Twilio account, and its bill, are yours. Before texting US numbers, register the sending number for A2P 10DLC (or use a toll-free number that is verified), and only text people who agreed to get texts from you. The first text ends with "Reply STOP to opt out"; Twilio handles STOP and HELP replies itself, and a number that opted out is not texted again (the email still goes).
+
 ### Azure Blob Storage
 
 On a container platform such as Azure Container Apps or Kubernetes, a container's disk does not survive a restart, and a network file share often lacks the hard links the local driver uses to keep the first of two simultaneous writes. Documents can be kept in a private Azure Blob Storage container instead:

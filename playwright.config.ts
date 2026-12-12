@@ -21,6 +21,7 @@ export const e2eDatabaseUrl =
   "postgres://signudoc:signudoc@127.0.0.1:5432/signudoc_e2e";
 export const e2eDataDir = path.resolve(".data", "e2e");
 export const e2eOutboxDir = path.join(e2eDataDir, "outbox");
+export const e2eSmsOutboxDir = path.join(e2eDataDir, "sms-outbox");
 // First-run setup asks for this, as it does on a deployment that sets one.
 export const e2eSetupToken = "e2e-setup-token";
 // A stand-in for eID Easy, so the test can sign with a qualified
@@ -69,6 +70,8 @@ export default defineConfig({
         // The breach check calls an outside service; the test must not.
         PASSWORD_BREACH_CHECK: "off",
         SETUP_TOKEN: e2eSetupToken,
+        SMS_CAPTURE_DIR: e2eSmsOutboxDir,
+        SMS_DRIVER: "capture",
         // "local" unless E2E_STORAGE_DRIVER says otherwise. With "blob" and a
         // BLOB_READ_WRITE_TOKEN in the environment, the same test runs against
         // a real Vercel Blob store, direct browser upload included.

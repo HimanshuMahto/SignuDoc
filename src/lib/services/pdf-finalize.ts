@@ -2294,7 +2294,8 @@ function describeEventEvidence(event: AuditEventRecord): string[] {
     );
   }
 
-  if (event.event === "email_sent") {
+  if (event.event === "email_sent" || event.event === "text_sent") {
+    const channel = event.event === "text_sent" ? "text" : "email";
     const recipient =
       typeof metadata.recipient === "string" ? metadata.recipient : null;
     const kind =
@@ -2304,13 +2305,13 @@ function describeEventEvidence(event: AuditEventRecord): string[] {
 
     details.push(
       [
-        kind ? `email ${kind.replaceAll("_", " ")}` : "email",
+        kind ? `${channel} ${kind.replaceAll("_", " ")}` : channel,
         recipient ? `to ${recipient}` : null,
         messageId
           ? isCapturedMessageId(messageId)
             ? // The capture driver only wrote it to the local outbox.
               `captured locally as ${messageId}, not sent`
-            : `accepted by the mail provider as ${messageId}`
+            : `accepted by the ${channel === "text" ? "SMS" : "mail"} provider as ${messageId}`
           : null,
       ]
         .filter(Boolean)

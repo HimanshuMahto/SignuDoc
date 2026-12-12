@@ -20,6 +20,7 @@ import {
 } from "../schemas/envelope.ts";
 import { selectionRuleNeedsAnswer, selectionRules } from "../field-choices.ts";
 import { fieldTypeSchema } from "../schemas/field.ts";
+import { phoneSchema } from "../schemas/signer.ts";
 import { dateFormats } from "../signing-date.ts";
 import {
   MAX_COPY_RECIPIENTS_PER_ENVELOPE,
@@ -84,6 +85,7 @@ const apiSignerSchema = z.object({
   accessCode: z.string().trim().min(4).max(64).optional(),
   email: emailSchema,
   name: nameSchema,
+  phone: phoneSchema.optional(),
   ref: refSchema,
   requireEmailCode: z.boolean().optional(),
   signatureMeaning: z.enum(signatureMeanings).optional(),
@@ -288,6 +290,7 @@ export async function createEnvelopeForApi(
           accessCode: signer.accessCode,
           email: signer.email,
           name: signer.name,
+          phone: signer.phone,
           requireEmailCode: signer.requireEmailCode,
           signatureMeaning: signer.signatureMeaning,
           signingStep: signer.step,

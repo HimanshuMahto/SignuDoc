@@ -48,6 +48,7 @@ import {
   issueSigningLink,
   type IssuedSigningLink,
 } from "./services/signing-links.ts";
+import { textSigningLink } from "./signing-texts.ts";
 import { escapeHtml } from "./utils/html.ts";
 
 type ReminderEnvelopeRow = {
@@ -713,6 +714,19 @@ async function deliverReminder(
       template,
     },
     database,
+  );
+  // Only now: a reminder whose email failed puts the old link back.
+  await textSigningLink(
+    {
+      envelopeId: persisted.envelopeId,
+      envelopeTitle: persisted.envelopeTitle,
+      kind: "reminder",
+      role: persisted.signerRole,
+      senderName: persisted.senderName,
+      signerId: persisted.signerId,
+      signingUrl: persisted.issuedLink.url,
+    },
+    { database },
   );
 }
 

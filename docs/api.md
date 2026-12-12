@@ -151,7 +151,9 @@ Things to know:
   `maxItems` in `/api/v1/openapi.json` says), and up to 10 `copyRecipients`
   (`name`, `email`) who get the finished document.
   `accessCode` and `requireEmailCode: true` add the same extra checks the web
-  app offers. On a Part 11 install, give each signer a `signatureMeaning`
+  app offers. `phone` (with its country code, like `+15551234567`) also
+  texts the signer their link and reminders, on installs with `SMS_DRIVER`
+  set; the email still goes out. On a Part 11 install, give each signer a `signatureMeaning`
   (`approval`, `review`, `responsibility` or `authorship`) before sending.
 - **Two signers may share an email address**, such as a couple with one
   inbox, when their names differ. They sign one after the other: two

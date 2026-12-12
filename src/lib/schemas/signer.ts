@@ -113,6 +113,19 @@ export function sharedEmailSameStepMessage(
   return `${first.trim()} and ${second.trim()} share an email address, so they sign one after the other. Put them in different steps of the signing order.`;
 }
 
+export const phoneFormatMessage =
+  "Enter the mobile number with its country code, like +1 555 123 4567.";
+
+/**
+ * A mobile number in international form. Spaces, dashes, dots and brackets
+ * are dropped, so "+1 (555) 123-4567" is saved as "+15551234567".
+ */
+export const phoneSchema = z
+  .string()
+  .trim()
+  .transform((value) => value.replace(/[\s().-]/g, ""))
+  .pipe(z.string().regex(/^\+[1-9]\d{7,14}$/, phoneFormatMessage));
+
 /** Someone who receives the finished document without signing it. */
 export const copyRecipientSchema = z.object({
   id: idSchema.optional(),
@@ -143,6 +156,10 @@ export const draftSignerSchema = z.object({
   // it, and leaving it out keeps the code already saved.
   accessCode: z.string().trim().min(4).max(64).nullable().optional(),
   requireEmailCode: z.boolean().optional(),
+  // A mobile number the signing link is also texted to, when the install
+  // can send texts. A number sets it, null removes it, and leaving it out
+  // keeps the one already saved.
+  phone: phoneSchema.nullable().optional(),
   // What the signature means, for Part 11 envelopes. Null clears it, and
   // leaving it out keeps the one already saved.
   signatureMeaning: z.enum(signatureMeanings).nullable().optional(),
@@ -228,6 +245,7 @@ export const replaceSignersResponseSchema = z.object({
       id: idSchema,
       hasAccessCode: z.boolean(),
       name: nameSchema,
+      phone: z.string().nullable(),
       requireEmailCode: z.boolean(),
       role: recipientRoleSchema,
       signatureMeaning: z.enum(signatureMeanings).nullable(),

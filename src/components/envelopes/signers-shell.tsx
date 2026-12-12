@@ -18,6 +18,8 @@ import {
 import {
   duplicateCopyRecipientEmailMessage,
   duplicateSignerEmailMessage,
+  phoneFormatMessage,
+  phoneSchema,
   sharedEmailAddresses,
   signerIdentityKey,
   type ReplaceSignersResponse,
@@ -48,6 +50,8 @@ type SignerChecks = {
   accessCode: string;
   /** A code is saved on the server. */
   hasAccessCode: boolean;
+  /** Mobile number the link is also texted to; empty means none. */
+  phone: string;
   removeAccessCode: boolean;
   requireEmailCode: boolean;
   /** The sender picked "access code" (a saved code or one being typed). */
@@ -75,6 +79,7 @@ type SignerErrors = {
   accessCode?: string;
   email?: string;
   name?: string;
+  phone?: string;
 };
 
 /** Someone who gets the finished document without signing it. */
@@ -103,6 +108,7 @@ function createSigner(
     email: overrides?.email ?? "",
     hasAccessCode: overrides?.hasAccessCode ?? false,
     localId,
+    phone: overrides?.phone ?? "",
     removeAccessCode: false,
     requireEmailCode: overrides?.requireEmailCode ?? false,
     wantsAccessCode: overrides?.hasAccessCode ?? false,
@@ -186,6 +192,7 @@ function buildInitialModel(record?: DraftSignerStepData): InitialModel {
       email: signer.email,
       hasAccessCode: signer.hasAccessCode,
       name: signer.name,
+      phone: signer.phone ?? "",
       requireEmailCode: signer.requireEmailCode,
       role: signer.role,
       signatureMeaning: signer.signatureMeaning ?? null,
@@ -345,6 +352,13 @@ function buildSignerErrors(
       signerErrors.accessCode = "Use 4 to 64 characters";
     }
 
+    if (
+      signer.phone.trim().length > 0 &&
+      !phoneSchema.safeParse(signer.phone).success
+    ) {
+      signerErrors.phone = phoneFormatMessage;
+    }
+
     errorsBySignerId[signer.localId] = signerErrors;
   }
 
@@ -352,7 +366,9 @@ function buildSignerErrors(
 }
 
 function hasSignerErrors(errors: SignerErrors) {
-  return Boolean(errors.name || errors.email || errors.accessCode);
+  return Boolean(
+    errors.name || errors.email || errors.accessCode || errors.phone,
+  );
 }
 
 function reorderSigners(
@@ -391,6 +407,7 @@ function buildSignerRequest(
       email: signer.email,
       id: signer.signerId,
       name: signer.name,
+      phone: signer.phone.trim() === "" ? null : signer.phone.trim(),
       requireEmailCode: signer.requireEmailCode,
       // Part 11 mode has no approvers (envelopes.ts).
       role: part11Mode ? "signer" : signer.role,
@@ -444,14 +461,19 @@ function SignerCard({
   onTogetherChange,
   accessCodeError,
   part11Mode = false,
+  phoneError,
   previousStepLabel,
   showStep,
   signer,
   step,
   stepSize,
+  textEnabled = false,
 }: {
   accessCodeError?: string;
   part11Mode?: boolean;
+  phoneError?: string;
+  /** The install can text signers, so the card asks for a mobile number. */
+  textEnabled?: boolean;
   /** Who signs in the step before this signer's, as "Signer 2". */
   previousStepLabel: string | null;
   /** Some signers share a step, so every card says which step it is in. */
@@ -664,6 +686,40 @@ function SignerCard({
               {emailError ?? emailNote ?? " "}
             </span>
           </label>
+
+          {textEnabled ? (
+            <label className="grid auto-rows-min gap-1.5">
+              <span className="text-[0.8125rem] font-semibold text-(--secondary)">
+                Mobile{" "}
+                <span className="font-normal">
+                  (optional: we also text them the link)
+                </span>
+              </span>
+              <input
+                aria-invalid={phoneError ? true : undefined}
+                aria-label={`Signer ${order} mobile`}
+                autoComplete="off"
+                className="field-input"
+                disabled={disabled}
+                inputMode="tel"
+                onChange={(event: ChangeEvent<HTMLInputElement>) =>
+                  onChecksChange({ phone: event.target.value })
+                }
+                placeholder="+1 555 123 4567"
+                type="tel"
+                value={signer.phone}
+              />
+              <span
+                aria-live="polite"
+                className={`min-h-4 text-xs font-semibold text-(--danger) ${
+                  phoneError ? "" : "invisible"
+                }`}
+                role={phoneError ? "alert" : undefined}
+              >
+                {phoneError ?? " "}
+              </span>
+            </label>
+          ) : null}
         </div>
 
         {part11Mode ? (
@@ -1226,6 +1282,8 @@ export function SignersShell({
                   }
                   onBlur={(field) => handleSignerBlur(signer.localId, field)}
                   accessCodeError={errorsBySignerId[signer.localId]?.accessCode}
+                  phoneError={errorsBySignerId[signer.localId]?.phone}
+                  textEnabled={record?.textEnabled ?? false}
                   onChecksChange={(patch) =>
                     handleSignerChecksChange(signer.localId, patch)
                   }

@@ -146,6 +146,7 @@ import {
   signingStepOf,
 } from "./signing-steps.ts";
 import { type DateFormat, formatSigningDate } from "./signing-date.ts";
+import { textSigningLink } from "./signing-texts.ts";
 
 export type SigningRequestMeta = {
   ipAddress?: string | null;
@@ -3261,6 +3262,19 @@ async function submitSigningOnce(
             error,
           );
         }
+
+        await textSigningLink(
+          {
+            envelopeId: context.envelope.id,
+            envelopeTitle: context.envelope.title,
+            kind: "invitation",
+            role: nextSignerDelivery.role,
+            senderName: normalizeSenderName(context.sender),
+            signerId: nextSignerDelivery.id,
+            signingUrl: nextSignerDelivery.url,
+          },
+          { database },
+        );
       }
 
       await rememberSignedSignature(
