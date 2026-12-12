@@ -138,7 +138,11 @@ import {
 import { formatEnvelopeOwner, sharesTeamCondition } from "./envelope-access.ts";
 import { PERMITTED_USE_VERSION } from "./permitted-uses.ts";
 import { hashAccessCode } from "./signer-checks.ts";
-import { type SigningTextInput, textSigningLink } from "./signing-texts.ts";
+import {
+  type SigningTextInput,
+  textSigningLink,
+  textSigningLinks,
+} from "./signing-texts.ts";
 import {
   describeSignerLimit,
   getMaxSignersPerEnvelope,
@@ -646,6 +650,7 @@ const TIMELINE_TONE_MAP: Record<
   reauthentication_failed: "danger",
   reminded_auto: "neutral",
   signer_corrected: "neutral",
+  text_failed: "danger",
   text_sent: "neutral",
   reminded_manual: "neutral",
   sent: "neutral",
@@ -1956,6 +1961,18 @@ export function buildTimelineDescription(event: AuditEventRecord): string {
       return typeof event.metadata?.recipient === "string"
         ? `Text message accepted for delivery to ${event.metadata.recipient}`
         : "Text message accepted for delivery";
+    case "text_failed": {
+      const recipient =
+        typeof event.metadata?.recipient === "string"
+          ? ` to ${event.metadata.recipient}`
+          : "";
+      const code =
+        typeof event.metadata?.errorCode === "string"
+          ? ` (error ${event.metadata.errorCode})`
+          : "";
+
+      return `Text message could not be delivered${recipient}${code}`;
+    }
     case "completed":
       return "Final signed PDF and certificate generated";
     case "voided":
@@ -3548,20 +3565,18 @@ export async function sendDraftEnvelope(
 
   // The same link by text, for signers with a mobile number. A text never
   // decides whether the envelope went out: the first email does.
-  for (const signer of firstSigners) {
-    await textSigningLink(
-      {
-        envelopeId,
-        envelopeTitle: envelope.title,
-        kind: "invitation",
-        role: signer.role,
-        senderName: input.senderName,
-        signerId: signer.id,
-        signingUrl: issuedLinks.get(signer.id)!.url,
-      },
-      { database },
-    );
-  }
+  await textSigningLinks(
+    firstSigners.map((signer) => ({
+      envelopeId,
+      envelopeTitle: envelope.title,
+      kind: "invitation" as const,
+      role: signer.role,
+      senderName: input.senderName,
+      signerId: signer.id,
+      signingUrl: issuedLinks.get(signer.id)!.url,
+    })),
+    { database },
+  );
 
   // Only now that the invitations are out is the envelope really sent.
   await releaseSentWebhook(envelopeId, database).catch((error: unknown) => {
@@ -3982,6 +3997,9 @@ export async function correctSentEnvelopeSigner(
           signing_token_expires_at = $4,
           last_notified_at = $5,
           consented_at = NULL,
+          -- A new address can be a different person: never text their link
+          -- to the number saved for the one they replace.
+          phone = CASE WHEN lower(email) = lower($2) THEN phone ELSE NULL END,
           email_code_hash = NULL,
           email_code_expires_at = NULL,
           email_code_attempts = 0,

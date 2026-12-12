@@ -2319,6 +2319,26 @@ function describeEventEvidence(event: AuditEventRecord): string[] {
     );
   }
 
+  if (event.event === "text_failed") {
+    const kind =
+      typeof metadata.template === "string" ? metadata.template : null;
+
+    details.push(
+      [
+        kind ? `text ${kind.replaceAll("_", " ")}` : "text",
+        typeof metadata.recipient === "string"
+          ? `to ${metadata.recipient}`
+          : null,
+        "refused by the SMS provider",
+        typeof metadata.errorCode === "string"
+          ? `(error ${metadata.errorCode})`
+          : null,
+      ]
+        .filter(Boolean)
+        .join(" "),
+    );
+  }
+
   if (event.event === "signer_corrected") {
     details.push(describeSignerCorrectedEvent(metadata));
   }

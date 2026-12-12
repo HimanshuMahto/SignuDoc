@@ -6,7 +6,7 @@ import { test } from "node:test";
 
 import { phoneFormatMessage, phoneSchema } from "../schemas/signer.ts";
 import { buildSigningText, maskPhone } from "../signing-texts.ts";
-import { canSendText, createSmsService } from "./sms.ts";
+import { canSendText, createSmsService, SmsSendError } from "./sms.ts";
 
 const TWILIO = {
   SMS_DRIVER: "twilio",
@@ -85,7 +85,10 @@ test("a text Twilio refuses fails with its reason", async () => {
 
   await assert.rejects(
     createSmsService(TWILIO, fetchImpl)!.send("+15551234567", "Hi"),
-    /21610.*unsubscribed/,
+    (error: unknown) =>
+      error instanceof SmsSendError &&
+      error.code === "21610" &&
+      /unsubscribed/.test(error.message),
   );
 });
 

@@ -14,6 +14,17 @@ import { isCaptureEmailDriverAllowed } from "./email.ts";
 // - capture: development and tests. Each text is written as a JSON file to
 //   SMS_CAPTURE_DIR (.data/sms-outbox), like EMAIL_DRIVER=capture.
 
+/** A text the provider refused, with its error code (Twilio's, say 21610). */
+export class SmsSendError extends Error {
+  readonly code: string;
+
+  constructor(message: string, code: string) {
+    super(message);
+    this.name = "SmsSendError";
+    this.code = code;
+  }
+}
+
 export interface SmsService {
   send(to: string, body: string): Promise<{ messageId: string }>;
 }
@@ -102,8 +113,11 @@ function createTwilioSmsService(
 
       if (!response.ok || !payload?.sid) {
         // 21610: the number replied STOP, so Twilio refuses to text it.
-        throw new Error(
-          `Twilio refused the text (${String(payload?.code ?? response.status)}): ${payload?.message ?? response.statusText}`,
+        const code = String(payload?.code ?? response.status);
+
+        throw new SmsSendError(
+          `Twilio refused the text (${code}): ${payload?.message ?? response.statusText}`,
+          code,
         );
       }
 
